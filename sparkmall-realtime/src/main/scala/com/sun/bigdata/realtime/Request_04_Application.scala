@@ -46,22 +46,24 @@ object Request_04_Application {
 //      }
 //    )
 
-    val messageFilterDream: DStream[MyKafkaMessage] = messageKafkaDream.transform(
-      rdd => {
-        // Coding :Driver n
-        val client: Jedis = RedisUtil.getJedisClient
-        val blacklist: util.Set[String] = client.smembers("blacklist")
-        // Driver => object => Driver
-        // 使用广播变量来实现序列化操作
-        val blacklistBroadcast: Broadcast[util.Set[String]] = ssc.sparkContext.broadcast(blacklist)
-        client.close()
+val messageFilterDream: DStream[MyKafkaMessage] = messageKafkaDream.transform(
+  rdd => {
+    // Coding :Driver n (这部分代码在 Driver 中每个批次执行一次)
+    val client: Jedis = RedisUtil.getJedisClient
+    val blacklist: util.Set[String] = client.smembers("blacklist")
+    client.close()
 
-        rdd.filter(message => {
-          // coding:Executor m
-          !blacklistBroadcast.value.contains(message.userid)
-        })
-      }
-    )
+    // 使用 rdd.sparkContext 来获取 SparkContext 并创建广播变量
+    // rdd.sparkContext 是可序列化的，因为它只是一个引用
+    val blacklistBroadcast: Broadcast[util.Set[String]] = rdd.sparkContext.broadcast(blacklist)
+
+    rdd.filter(message => {
+      // coding:Executor m (这部分代码在 Executor 中执行)
+      // blacklistBroadcast.value 会在 Executor 端解包
+      !blacklistBroadcast.value.contains(message.userid)
+    })
+  }
+)
 
     // 对数据进行结构的转换 (date-adv-user, 1)
     val dateUserCountStream: DStream[(String, Long)] = messageFilterDream.map(

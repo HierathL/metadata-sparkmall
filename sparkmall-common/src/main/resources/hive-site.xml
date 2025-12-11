@@ -3,7 +3,7 @@
 <configuration>
     <property>
         <name>javax.jdo.option.ConnectionURL</name>
-        <value>jdbc:mysql://hadoop104:3306/hive?createDatabaseIfNotExist=true</value>
+        <value>jdbc:mysql://localhost:3306/hive?createDatabaseIfNotExist=true</value>
         <description>JDBC connect string for a JDBC metastore</description>
     </property>
 
@@ -21,7 +21,7 @@
 
     <property>
         <name>javax.jdo.option.ConnectionPassword</name>
-        <value>root</value>
+        <value>123456</value>
         <description>password to use against metastore database</description>
     </property>
     <!--关闭元数据检查-->

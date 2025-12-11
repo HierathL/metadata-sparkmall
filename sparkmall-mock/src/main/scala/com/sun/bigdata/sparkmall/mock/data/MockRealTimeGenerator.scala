@@ -47,6 +47,7 @@ object MockRealTimeGenerator {
     }
     array.toArray
   }
+  
   def createKafkaProducer(broker: String): KafkaProducer[String, String] = {
     // 创建配置对象
     val prop = new Properties()
@@ -61,7 +62,8 @@ object MockRealTimeGenerator {
   def main(args: Array[String]): Unit = {
     // 获取配置文件commerce.properties中的Kafka配置参数
     val broker = ConfigUtils.getValueConfig("kafka.broker.list")
-    val topic = "ads_log"
+    //val topic = "ads_log"
+    val topic = ConfigUtils.getValueConfig("kafka.topic")
     // 创建Kafka消费者
     val kafkaProducer = createKafkaProducer(broker)
     while (true) {
