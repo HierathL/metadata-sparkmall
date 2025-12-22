@@ -34,13 +34,17 @@ object Request_07_Application {
     // 一分钟的，使用window窗口函数
     val kafkaWindowDStream: DStream[MyKafkaMessage] = kafkaMessage.window(Seconds(60),Seconds(10))
 
-    val dateDStream: DStream[(String, Long)] = kafkaWindowDStream.map {
-      message => {
-        var date: String = DateUtil.formatTime(message.timestamp.toLong, "yyyy-MM-dd HH:mm:SS")
-        date = date.substring(0, date.length - 1) + "0"
-        (date, 1L)
-      }
-    }
+val dateDStream: DStream[(String, Long)] = kafkaWindowDStream.map {
+  message => {
+    // 修正：使用小写 ss (秒)
+    var date: String = DateUtil.formatTime(message.timestamp.toLong, "yyyy-MM-dd HH:mm:ss")
+    // 将秒数的个位变成0，实现10秒聚合 (例如 14:50:13 -> 14:50:10)
+    date = date.substring(0, date.length - 1) + "0"
+    
+    // 如果要统计具体广告趋势，建议加上 adid
+    (message.adid + "_" + date, 1L) 
+  }
+}
     val dateReduce: DStream[(String, Long)] = dateDStream.reduceByKey(_+_)
 
     // 按照时间进行排序

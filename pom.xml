@@ -23,7 +23,16 @@
     </properties>
 
     <dependencies>
-        <!--此处放日志包，所有项目都要引用-->
+        <!-- ========================================== -->
+        <!--  修改点：将 spark-mllib 提升为全局依赖      -->
+        <!--  这样 realtime 模块就能直接使用机器学习算法了 -->
+        <!-- ========================================== -->
+        <dependency>
+            <groupId>org.apache.spark</groupId>
+            <artifactId>spark-mllib_2.11</artifactId>
+            <version>${spark.version}</version>
+        </dependency>
+
         <!-- 所有子项目的日志框架 -->
         <dependency>
             <groupId>org.slf4j</groupId>
@@ -55,44 +64,40 @@
                 <groupId>org.apache.spark</groupId>
                 <artifactId>spark-core_2.11</artifactId>
                 <version>${spark.version}</version>
-                <!-- provider如果存在，那么运行时该Jar包不存在，也不会打包到最终的发布版本中，只是编译器有效 -->
-                <!--<scope>provided</scope>-->
             </dependency>
             <dependency>
                 <groupId>org.apache.spark</groupId>
                 <artifactId>spark-sql_2.11</artifactId>
                 <version>${spark.version}</version>
-                <!--<scope>provided</scope>-->
             </dependency>
             <dependency>
                 <groupId>org.apache.spark</groupId>
                 <artifactId>spark-streaming_2.11</artifactId>
                 <version>${spark.version}</version>
-                <!--<scope>provided</scope>-->
             </dependency>
+            <!-- 
+               注意：上方已经在全局依赖中添加了 spark-mllib，
+               这里虽然也有声明，但上面的优先级会让它生效。
+            -->
             <dependency>
                 <groupId>org.apache.spark</groupId>
                 <artifactId>spark-mllib_2.11</artifactId>
                 <version>${spark.version}</version>
-                <!--<scope>provided</scope>-->
             </dependency>
             <dependency>
                 <groupId>org.apache.spark</groupId>
                 <artifactId>spark-graphx_2.11</artifactId>
                 <version>${spark.version}</version>
-                <!--<scope>provided</scope>-->
             </dependency>
             <dependency>
                 <groupId>org.scala-lang</groupId>
                 <artifactId>scala-library</artifactId>
                 <version>${scala.version}</version>
-                <!--<scope>provided</scope>-->
             </dependency>
             <dependency>
                 <groupId>org.apache.spark</groupId>
                 <artifactId>spark-hive_2.11</artifactId>
                 <version>${spark.version}</version>
-                <!--<scope>provided</scope>-->
             </dependency>
             <dependency>
                 <groupId>org.apache.spark</groupId>
@@ -103,13 +108,12 @@
     </dependencyManagement>
 
     <build>
-        <!-- 声明并引入子项目共有的插件【插件就是附着到Maven各个声明周期的具体实现】 -->
+        <!-- 声明并引入子项目共有的插件 -->
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.6.1</version>
-                <!-- 所有的编译都依照JDK1.8来搞 -->
                 <configuration>
                     <source>1.8</source>
                     <target>1.8</target>
@@ -117,7 +121,6 @@
             </plugin>
         </plugins>
 
-        <!-- 仅声明子项目共有的插件，如果子项目需要此插件，那么子项目需要声明 -->
         <pluginManagement>
             <plugins>
                 <!-- 该插件用于将Scala代码编译成class文件 -->
@@ -154,5 +157,4 @@
         </pluginManagement>
     </build>
 
-
- </project>
+</project>

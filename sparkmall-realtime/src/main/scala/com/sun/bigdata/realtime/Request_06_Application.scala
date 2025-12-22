@@ -43,7 +43,7 @@ object Request_06_Application {
     // 将转换结构后的数据进行聚合 ： (date-area-city-adv, sum)
     val kafkaMessageSum: DStream[(String, Long)] = kafkaMessageMap.updateStateByKey {
       (seq: Seq[Long], option: Option[Long]) => {
-        val sum: Long = option.getOrElse(0L) + option.sum
+        val sum: Long = seq.sum + option.getOrElse(0L)
         Option(sum)
       }
     }
@@ -72,7 +72,7 @@ object Request_06_Application {
           (left, right) => {
             left._2 > right._2
           }
-        }
+        }.take(3)
       }
     }
     // 将结果保存到redis里面

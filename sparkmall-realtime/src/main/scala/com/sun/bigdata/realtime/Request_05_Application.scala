@@ -14,7 +14,7 @@ import redis.clients.jedis.Jedis
 /**
   * title: Request_05_Application
   * projectName sparkmall
-  * description: 广告黑名单实时统计
+  * description: 地域统计
   * author Sun-Smile
   * create 2019-06-21 18:39
   */
@@ -46,20 +46,33 @@ object Request_05_Application {
     // 将转换结构后的数据进行聚合：(date-adv-user, sum)
     val messageADSCountSum: DStream[(String, Long)] = messageADSCount.updateStateByKey(
       (seq: Seq[Long], option: Option[Long]) => {
-        val sum: Long = option.getOrElse(0L) + option.sum
+        // 正确写法
+        val sum: Long = seq.sum + option.getOrElse(0L)
         Option(sum)
       }
     )
     // 对聚合的结果进行阈值的判断
+    // 对聚合的结果进行阈值的判断
     messageADSCountSum.foreachRDD(
-      result=>{
-        result.foreachPartition{
-          data=>{
+      result => {
+        result.foreachPartition {
+          data => {
+            // 1. 在分区开始时获取连接
             val resultClient: Jedis = RedisUtil.getJedisClient
-            data.foreach{
-              case (key , sum)=>{
-                //val keys: Array[String] = key.split("_")
-                resultClient.hset("date:area:city:ads", key ,sum.toString)
+            
+            try {
+              // 2. 遍历数据进行写入 (此时不要关闭连接！)
+              data.foreach {
+                case (key, sum) => {
+                  resultClient.hset("date:area:city:ads", key, sum.toString)
+                }
+              }
+            } catch {
+              case e: Exception => e.printStackTrace()
+            } finally {
+              // 3. 必须在 finally 块中关闭连接
+              // 这样无论数据是否为空，或者中途是否报错，连接都会归还给连接池
+              if (resultClient != null) {
                 resultClient.close()
               }
             }
